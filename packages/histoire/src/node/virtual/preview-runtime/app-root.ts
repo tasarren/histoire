@@ -49,13 +49,22 @@ function observeControlsResize() {
     return
   }
 
-  const postHeight = () => {
-    postToParent({ type: CONTROLS_RESIZE, storyId: initialSelection.storyId, variantId: initialSelection.variantId, height: Math.ceil(root.getBoundingClientRect().height) })
+  const postHeight = (entries) => {
+    if (document.readyState !== 'complete') {
+      return
+    }
+    const height = entries?.[0]?.borderBoxSize?.[0]?.blockSize ?? entries?.[0]?.contentRect?.height ?? root.getBoundingClientRect().height
+    postToParent({ type: CONTROLS_RESIZE, storyId: initialSelection.storyId, variantId: initialSelection.variantId, height: Math.ceil(height) })
   }
 
   controlsResizeObserver = new ResizeObserver(postHeight)
   // Controls mode gives this root intrinsic height rather than viewport height.
   controlsResizeObserver.observe(root)
-  postHeight()
+  if (document.readyState === 'complete') {
+    postHeight()
+  }
+  else {
+    window.addEventListener('load', () => postHeight(), { once: true })
+  }
 }`
 }

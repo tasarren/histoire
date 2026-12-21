@@ -47,7 +47,7 @@ export function observeCanvasContentSize(options: CanvasContentMeasureOptions): 
   /** Measure the flow root, not document scroll extents that include overlays/old viewport. */
   function measure(): void {
     scheduled = 0
-    if (!active || !options.isCurrent() || !root?.isConnected) return
+    if (!active || !options.isCurrent() || !root?.isConnected || document.readyState !== 'complete') return
     const rect = root.getBoundingClientRect()
     const size = { width: bounded(rect.width), height: bounded(rect.height) }
     for (const axis of ['width', 'height'] as const) {
@@ -77,6 +77,7 @@ export function observeCanvasContentSize(options: CanvasContentMeasureOptions): 
   mutation.observe(root, { childList: true, subtree: true, characterData: true, attributes: true })
   const external = () => schedule(true)
   root.addEventListener('load', external, true)
+  if (document.readyState !== 'complete') window.addEventListener('load', external, { once: true })
   document.fonts?.addEventListener('loadingdone', external)
   void document.fonts?.ready.then(() => schedule(true))
   schedule(true)
@@ -86,6 +87,7 @@ export function observeCanvasContentSize(options: CanvasContentMeasureOptions): 
     resize.disconnect()
     mutation.disconnect()
     root.removeEventListener('load', external, true)
+    window.removeEventListener('load', external)
     document.fonts?.removeEventListener('loadingdone', external)
     style.remove()
   }
